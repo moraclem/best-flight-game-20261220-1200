@@ -18,16 +18,18 @@ function gaugeFace(ctx, cx, cy, radius, label) {
   ctx.strokeStyle = 'rgba(255,214,150,0.5)';
   ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(cx, cy, radius * 0.87, 0, Math.PI * 2); ctx.stroke();
+  // Label sits low on the dial, clear of the bottom tick numerals
+  // (centred near 0.5r) — ALT FT and HEADING used to print over them.
   ctx.fillStyle = '#e8d9b0';
-  ctx.font = `600 ${Math.max(10, radius * 0.21)}px "Trebuchet MS", sans-serif`;
+  ctx.font = `600 ${Math.max(9, radius * 0.16)}px "Trebuchet MS", sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText(label, cx, cy + radius * 0.62);
+  ctx.fillText(label, cx, cy + radius * 0.72);
 }
 
 function ticks(ctx, cx, cy, radius, count, startAngle, sweep, labelEvery, labelFn) {
   ctx.strokeStyle = '#e8e2cc';
   ctx.fillStyle = '#e8e2cc';
-  ctx.font = `600 ${Math.max(9, radius * 0.2)}px "Trebuchet MS", sans-serif`;
+  ctx.font = `600 ${Math.max(9, radius * 0.185)}px "Trebuchet MS", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let i = 0; i <= count; i++) {
@@ -40,7 +42,7 @@ function ticks(ctx, cx, cy, radius, count, startAngle, sweep, labelEvery, labelF
     ctx.lineTo(cx + Math.cos(a) * radius * 0.82, cy + Math.sin(a) * radius * 0.82);
     ctx.stroke();
     if (major && labelFn) {
-      ctx.fillText(labelFn(i), cx + Math.cos(a) * radius * 0.5, cy + Math.sin(a) * radius * 0.5);
+      ctx.fillText(labelFn(i), cx + Math.cos(a) * radius * 0.47, cy + Math.sin(a) * radius * 0.47);
     }
   }
   ctx.textBaseline = 'alphabetic';
@@ -78,14 +80,15 @@ export function drawCockpit(ctx, w, h, plane, controls, rainAmount, time) {
   ctx.moveTo(0, panelTop + 46);
   ctx.quadraticCurveTo(w * 0.5, panelTop - 58, w, panelTop + 46);
   ctx.stroke();
-  // Pillars
+  // Pillars — the centre post is slim, so a gate on the nose is not
+  // swallowed whole by the windscreen frame.
   ctx.fillStyle = '#16222a';
-  for (const [px, lean] of [[w * 0.045, -26], [w * 0.955, 26], [w * 0.5, 0]]) {
+  for (const [px, lean, half] of [[w * 0.045, -26, 17], [w * 0.955, 26, 17], [w * 0.5, 0, 8]]) {
     ctx.beginPath();
-    ctx.moveTo(px - 17, panelTop + 30);
-    ctx.lineTo(px + lean - 11, -10);
-    ctx.lineTo(px + lean + 11, -10);
-    ctx.lineTo(px + 17, panelTop + 30);
+    ctx.moveTo(px - half, panelTop + 30);
+    ctx.lineTo(px + lean - half * 0.65, -10);
+    ctx.lineTo(px + lean + half * 0.65, -10);
+    ctx.lineTo(px + half, panelTop + 30);
     ctx.closePath();
     ctx.fill();
   }
@@ -179,12 +182,12 @@ export function drawCockpit(ctx, w, h, plane, controls, rainAmount, time) {
   drawFuelAndWater(ctx, w * 0.075, cy, r, plane);
   // Brass maker's placard riveted to the panel.
   ctx.fillStyle = '#8a6f3c';
-  roundRect(ctx, w / 2 - 92, panelTop + 52, 184, 30, 6);
+  roundRect(ctx, w / 2 - 106, panelTop + 36, 212, 28, 6);
   ctx.fill();
   ctx.fillStyle = '#241c10';
-  ctx.font = '800 15px "Trebuchet MS", sans-serif';
+  ctx.font = '800 14px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('GALE HARBOR · BOAT No. 3', w / 2, panelTop + 73);
+  ctx.fillText('GALE HARBOR · BOAT No. 3', w / 2, panelTop + 56);
   drawYoke(ctx, w / 2, h * 1.02, controls, plane);
 }
 

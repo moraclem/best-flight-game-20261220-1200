@@ -56,10 +56,12 @@ export class Projector {
   }
 
   // Soft round sprite (cloud, smoke, storm puff) with a radial falloff.
-  sprite(x, y, z, radius, colour, alpha) {
+  // squash < 1 flattens the puff vertically, so storm layers read as
+  // strata rather than a cluster of bubbles.
+  sprite(x, y, z, radius, colour, alpha, squash = 0.74) {
     const depth = this.depthOf(x, y, z);
     if (depth < 4 || depth > 12000) return;
-    this.sprites.push({ x, y, z, radius, colour, alpha, depth });
+    this.sprites.push({ x, y, z, radius, colour, alpha, depth, squash });
   }
 
   // World point -> [screenX, screenY, depth] or null when behind the near plane.
@@ -81,10 +83,13 @@ export class Projector {
   }
 
   // Queue a world polygon. Points are [x,y,z] arrays; colour is a CSS string.
-  quad(points, colour, alpha = 1) {
+  // depthBias pulls a ground marking toward the camera in painter order,
+  // so layered ground paint (apron < asphalt < markings) stacks correctly
+  // even where section centres would sort the wrong way.
+  quad(points, colour, alpha = 1, depthBias = 0) {
     let depth = 0;
     for (const p of points) depth += this.depthOf(p[0], p[1], p[2]);
-    depth /= points.length;
+    depth = depth / points.length - depthBias;
     if (depth < 2.2 || depth > 14000) return;
     this.polys.push({ points, colour, alpha, depth });
   }
@@ -119,15 +124,16 @@ export class Projector {
     if (screenRadius < 2) return;
     if (centre[0] < -screenRadius || centre[0] > this.w + screenRadius
       || centre[1] < -screenRadius || centre[1] > this.h + screenRadius) return;
-    const grad = ctx.createRadialGradient(centre[0], centre[1], screenRadius * 0.08,
+    const grad = ctx.createRadialGradient(centre[0], centre[1], screenRadius * 0.05,
       centre[0], centre[1], screenRadius);
     grad.addColorStop(0, sprite.colour);
-    grad.addColorStop(0.7, sprite.colour);
+    grad.addColorStop(0.42, sprite.colour);
+    grad.addColorStop(0.78, sprite.colour.replace(/[\d.]+\)$/, '0.38)'));
     grad.addColorStop(1, sprite.colour.replace(/[\d.]+\)$/, '0)'));
     ctx.globalAlpha = sprite.alpha;
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.ellipse(centre[0], centre[1], screenRadius, screenRadius * 0.74, 0, 0, Math.PI * 2);
+    ctx.ellipse(centre[0], centre[1], screenRadius, screenRadius * (sprite.squash ?? 0.74), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -186,6 +192,12 @@ export class Projector {
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
     ctx.fill();
+    // Stroke in the fill colour to seal antialias seams between adjacent
+    // mesh cells — unsealed, the sky shows through as graph-paper grid
+    // lines across the sea and the hillsides.
+    ctx.strokeStyle = poly.colour;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 

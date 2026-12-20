@@ -70,7 +70,7 @@ function faceShade(points) {
 }
 
 function landColour(height, slope, x, z) {
-  const patch = smoothNoise(x, z, 260);
+  const patch = smoothNoise(x, z, 640);
   let base;
   if (height < 3.5) base = '#e0c48c';            // wet sand
   else if (height < 26) base = patch > 0.55 ? '#5c9a4c' : '#6da657';
@@ -84,12 +84,26 @@ function landColour(height, slope, x, z) {
 }
 
 function waterColour(x, z, time, storm) {
-  const ripple = smoothNoise(x + time * 26, z - time * 14, 950);
-  const glint = smoothNoise(x * 1.7 - time * 40, z * 1.7, 320);
-  let colour = mixColour('#16596c', '#1a6d7f', ripple);
-  if (glint > 0.87) colour = mixColour('#1f7585', '#8fc8c6', (glint - 0.87) * 2.0);
-  if (storm > 0.4) colour = mixColour('#155a6e', '#2b4f5c', storm * 0.65);
+  // Long, low-contrast swells only: neighbouring mesh cells must differ by a
+  // whisper, or the sea reads as graph paper. Movement comes from the
+  // whitecaps and the shore foam, not from checkerboard cell colours.
+  const swell = smoothNoise(x + time * 18, z - time * 9, 2800);
+  const glint = smoothNoise(x - time * 22, z * 0.6, 1500);
+  let colour = mixColour('#175d70', '#1b6678', swell);
+  if (glint > 0.9) colour = mixColour('#1c687a', '#5d9aa4', (glint - 0.9) * 2.2);
+  if (storm > 0.4) colour = mixColour('#175d70', '#2c515e', storm * 0.55);
   return colour;
+}
+
+// Water fades toward the horizon haze much sooner than land, so the mesh
+// grid dissolves with distance instead of marching to the skyline.
+function waterFogged(rgb, distance) {
+  const f = Math.max(0, Math.min(0.78, (distance - 650) / 2600));
+  if (f <= 0) return rgb;
+  const parts = rgb.match(/\d+/g).map(Number);
+  const haze = [150, 190, 198];
+  const mixed = parts.map((v, i) => Math.round(v + (haze[i] - v) * f));
+  return `rgb(${mixed[0]},${mixed[1]},${mixed[2]})`;
 }
 
 function fogged(rgb, distance) {
@@ -126,7 +140,7 @@ export function drawTerrain(proj, cam, time, storm) {
       if (mid < -3) {
         // Open water: flat quad, colour carries the movement.
         proj.quad([[x, 0, z], [x + cell, 0, z], [x + cell, 0, z + cell], [x, 0, z + cell]],
-          fogged(waterColour(x + cell / 2, z + cell / 2, time, storm), distance));
+          waterFogged(waterColour(x + cell / 2, z + cell / 2, time, storm), distance));
         continue;
       }
       const p00 = [x, Math.max(h00, -2), z], p10 = [x + cell, Math.max(h10, -2), z];
@@ -143,40 +157,56 @@ export function drawTerrain(proj, cam, time, storm) {
   }
 }
 
-function stripQuad(proj, strip, along0, along1, across0, across1, colour, lift = 0.4) {
+function stripQuad(proj, strip, along0, along1, across0, across1, colour, lift = 0.4, depthBias = 0) {
   const s = Math.sin(strip.heading), c = Math.cos(strip.heading);
   const pt = (along, across) => [
     strip.x + s * along + c * across,
     strip.elevation + lift,
     strip.z + c * along - s * across,
   ];
-  proj.quad([pt(along0, across0), pt(along0, across1), pt(along1, across1), pt(along1, across0)], colour);
+  proj.quad([pt(along0, across0), pt(along0, across1), pt(along1, across1), pt(along1, across0)],
+    colour, 1, depthBias);
 }
 
 export function drawRunway(proj, time) {
   for (const strip of [RUNWAY, MEDEVAC_STRIP]) {
     const hl = strip.length / 2, hw = strip.width / 2;
-    stripQuad(proj, strip, -hl - 26, hl + 26, -hw - 14, hw + 14, '#8a7a5c', 0.15); // graded apron
-    stripQuad(proj, strip, -hl, hl, -hw, hw, '#33393f', 0.4);                      // asphalt
+    // Apron and asphalt in short sections along the strip: one 980 m quad
+    // painter-sorts by its centre depth, so near terrain cells paint over
+    // the far half of the runway and the strip vanishes into the grass.
+    const sections = 10;
+    for (let sIdx = 0; sIdx < sections; sIdx++) {
+      const a0 = -hl - 26 + ((hl + 26) * 2 * sIdx) / sections;
+      const a1 = -hl - 26 + ((hl + 26) * 2 * (sIdx + 1)) / sections;
+      stripQuad(proj, strip, a0, a1, -hw - 14, hw + 14, '#8a7a5c', 0.55, 8); // graded apron
+      const b0 = -hl + (hl * 2 * sIdx) / sections;
+      const b1 = -hl + (hl * 2 * (sIdx + 1)) / sections;
+      stripQuad(proj, strip, b0, b1, -hw, hw, '#33393f', 1.15, 18);        // asphalt
+      stripQuad(proj, strip, b0, b1, -hw, -hw + 2.2, '#e8e4d2', 1.35, 28);
+      stripQuad(proj, strip, b0, b1, hw - 2.2, hw, '#e8e4d2', 1.35, 28);
+    }
     for (let i = -hl + 30; i < hl - 20; i += 64) {
-      stripQuad(proj, strip, i, i + 30, -1.6, 1.6, '#f2f0e4', 0.55);               // centreline
+      stripQuad(proj, strip, i, i + 30, -1.6, 1.6, '#f2f0e4', 1.4, 30);            // centreline
     }
     for (const end of [-hl + 14, hl - 14]) {
       for (let k = -3; k <= 3; k++) {
         if (k === 0) continue;
-        stripQuad(proj, strip, end - 16, end + 16, k * hw * 0.24 - 2.4, k * hw * 0.24 + 2.4, '#f6f3e6', 0.55);
+        stripQuad(proj, strip, end - 16, end + 16, k * hw * 0.24 - 2.4, k * hw * 0.24 + 2.4, '#f6f3e6', 1.4, 30);
       }
     }
-    stripQuad(proj, strip, -hl, hl, -hw, -hw + 2.2, '#e8e4d2', 0.55);
-    stripQuad(proj, strip, -hl, hl, hw - 2.2, hw, '#e8e4d2', 0.55);
     // Edge lights, lit amber so the strip reads at dusk and in rain.
+    // Vertical crossed markers plus a soft glow: a flat ground quad is
+    // invisible from a low approach, a lit post is not.
     for (let i = -hl; i <= hl; i += 82) {
       for (const side of [-hw - 5, hw + 5]) {
         const s = Math.sin(strip.heading), c = Math.cos(strip.heading);
         const x = strip.x + s * i + c * side, z = strip.z + c * i - s * side;
-        proj.quad([[x - 2.4, strip.elevation + 1.4, z - 2.4], [x + 2.4, strip.elevation + 1.4, z - 2.4],
-          [x + 2.4, strip.elevation + 1.4, z + 2.4], [x - 2.4, strip.elevation + 1.4, z + 2.4]],
-          Math.sin(time * 2 + i) > -0.4 ? '#ffd98a' : '#c79a4e');
+        const lit = Math.sin(time * 2 + i) > -0.4;
+        const tone = lit ? '#ffd98a' : '#c79a4e';
+        const y0 = strip.elevation + 0.6, y1 = strip.elevation + 4.6;
+        proj.quad([[x - 2.2, y0, z], [x + 2.2, y0, z], [x + 2.2, y1, z], [x - 2.2, y1, z]], tone);
+        proj.quad([[x, y0, z - 2.2], [x, y0, z + 2.2], [x, y1, z + 2.2], [x, y1, z - 2.2]], tone);
+        if (lit) proj.sprite(x, y1, z, 8.5, 'rgba(255,205,110,0.5)', 0.45, 1);
       }
     }
   }
@@ -211,7 +241,7 @@ function roofPrism(proj, cx, cy, cz, sx, sy, sz, colour, yaw = 0) {
 }
 
 export function buildProps() {
-  const props = { trees: [], houses: [], boats: [], buoys: [] };
+  const props = { trees: [], houses: [], boats: [], buoys: [], rocks: [] };
   for (let i = 0; i < 2600; i++) {
     const x = (hashNoise(i, 7) - 0.5) * 8200;
     const z = (hashNoise(i, 13) - 0.5) * 8200;
@@ -221,6 +251,30 @@ export function buildProps() {
     if (Math.hypot(x - HARBOUR.x, z - HARBOUR.z) < 300) continue;
     props.trees.push({ x, z, h, s: 0.75 + hashNoise(i, 21) * 0.9, tone: hashNoise(i, 29) });
     if (props.trees.length >= 900) break;
+  }
+  // A second, denser planting on the harbour island itself, so the coast
+  // the pilot actually flies along reads as wooded relief — not bare
+  // green facets — even at thumbnail size.
+  for (let i = 0; i < 1600; i++) {
+    const ang = hashNoise(i, 601) * Math.PI * 2;
+    const rad = Math.sqrt(hashNoise(i, 607)) * 1250;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const h = terrainHeight(x, z);
+    if (h < 6 || h > 115) continue;
+    if (Math.abs(x - RUNWAY.x) < 210 && Math.abs(z - RUNWAY.z) < 660) continue;
+    if (Math.hypot(x - HARBOUR.x, z - HARBOUR.z) < 340) continue;
+    props.trees.push({ x, z, h, s: 0.95 + hashNoise(i, 613) * 1.05, tone: hashNoise(i, 617) });
+    if (props.trees.length >= 1450) break;
+  }
+  // Shoreline rocks where the island meets the water.
+  for (let i = 0; i < 900; i++) {
+    const ang = hashNoise(i, 619) * Math.PI * 2;
+    const rad = 700 + hashNoise(i, 631) * 750;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const h = terrainHeight(x, z);
+    if (h < -3 || h > 5) continue;
+    props.rocks.push({ x, z, s: 7 + hashNoise(i, 637) * 15, yaw: hashNoise(i, 641) * Math.PI });
+    if (props.rocks.length >= 150) break;
   }
   const roofTones = ['#b5523c', '#c96a3f', '#8f4a38', '#a85f43', '#7d5a41'];
   for (let i = 0; i < 46; i++) {
@@ -235,6 +289,20 @@ export function buildProps() {
       tall: 13 + hashNoise(i, 59) * 15, yaw: hashNoise(i, 61) * 0.9 - 0.45,
       wall: ['#e8dcc2', '#dfd2b4', '#e3cdb0', '#d8c8a8'][i % 4],
       roof: roofTones[i % roofTones.length],
+    });
+  }
+  // Airfield village: a street of houses west of the strip, so the runway
+  // approach has a town edge and lit windows to read against.
+  for (let i = 0; i < 30; i++) {
+    const x = RUNWAY.x - 300 - hashNoise(i, 643) * 190;
+    const z = -430 + i * 32 + hashNoise(i, 647) * 46;
+    const h = terrainHeight(x, z);
+    if (h < 3) continue;
+    props.houses.push({
+      x, z, h, w: 26 + hashNoise(i, 653) * 24, d: 22 + hashNoise(i, 659) * 20,
+      tall: 14 + hashNoise(i, 661) * 14, yaw: hashNoise(i, 673) * 0.7 - 0.35,
+      wall: ['#e8dcc2', '#dfd2b4', '#e3cdb0', '#d8c8a8'][i % 4],
+      roof: roofTones[(i + 2) % roofTones.length],
     });
   }
   for (let i = 0; i < 14; i++) {
@@ -262,6 +330,10 @@ export function drawProps(proj, cam, props, time) {
         [tree.x, tree.h + 30 * s, tree.z]], shade(green, 0.85 + tree.tone * 0.3));
     }
     proj.segment([tree.x, tree.h, tree.z], [tree.x, tree.h + 7 * s, tree.z], '#5a4630', 3);
+  }
+  for (const rock of props.rocks || []) {
+    if (Math.hypot(rock.x - cam.x, rock.z - cam.z) > 2400) continue;
+    box(proj, rock.x, rock.s * 0.22, rock.z, rock.s * 1.5, rock.s * 0.75, rock.s, '#6d6a60', rock.yaw);
   }
   for (const house of props.houses) {
     if (Math.hypot(house.x - cam.x, house.z - cam.z) > 3200) continue;
@@ -348,11 +420,11 @@ export function drawFire(proj, fire, time, strength) {
   }
 }
 
-export function billboard(proj, cx, cy, cz, radius, colour, alpha) {
+export function billboard(proj, cx, cy, cz, radius, colour, alpha, squash) {
   // Soft sprite with a deterministic size wobble so puffs never look stamped.
   const seed = Math.round(cx * 0.37 + cz * 0.91);
   const wobble = 0.88 + hashNoise(seed, 401) * 0.3;
-  proj.sprite(cx, cy, cz, radius * wobble, colour, alpha);
+  proj.sprite(cx, cy, cz, radius * wobble, colour, alpha, squash);
 }
 
 // Rescue raft with a flare, bobbing where the crew waits.

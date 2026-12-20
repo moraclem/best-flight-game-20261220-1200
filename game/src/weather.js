@@ -80,31 +80,49 @@ export function drawSunAndClouds(proj, ctx, w, h, front, plane, time, dusk) {
     const cy = 980 + hashNoise(i, 107) * 460;
     if (cx < front.wallX + 700) continue;
     if (Math.hypot(cx - plane.x, cz - plane.z) < 1500) continue;
-    const tone = dusk > 0.5 ? 'rgba(240,190,170,0.8)' : 'rgba(250,252,252,0.88)';
-    billboard(proj, cx, cy, cz, 150 + hashNoise(i, 109) * 130, tone, 0.88);
-    billboard(proj, cx + 110, cy - 40, cz + 30, 105, 'rgba(214,230,236,0.8)', 0.8);
-    billboard(proj, cx - 105, cy - 30, cz - 20, 92, tone, 0.82);
+    const tone = dusk > 0.5 ? 'rgba(240,190,170,0.55)' : 'rgba(250,252,252,0.6)';
+    billboard(proj, cx, cy, cz, 210 + hashNoise(i, 109) * 150, tone, 0.6, 0.46);
+    billboard(proj, cx + 150, cy - 46, cz + 30, 150, 'rgba(214,230,236,0.5)', 0.52, 0.44);
+    billboard(proj, cx - 145, cy - 34, cz - 20, 132, tone, 0.55, 0.44);
   }
 }
 
-// The wall itself: stacked dark puffs along the front line, rain veils beneath.
+// The wall itself: broad, flat, translucent strata along the front line —
+// a few very large squashed layers at two depths, not a stack of bubbles —
+// with rain streaks slanting out from under the cloud base.
 export function drawStormWall(proj, front, plane, time) {
   const wallX = front.wallX - 420; // the visible face stands a little behind the wind line
-  for (let i = 0; i < 46; i++) {
-    const cz = -4900 + i * 215 + Math.sin(i * 2.7) * 70;
-    const rows = 5;
+  for (let i = 0; i < 26; i++) {
+    const cz = -5000 + i * 400 + Math.sin(i * 2.7) * 90;
+    const rows = 3;
     for (let row = 0; row < rows; row++) {
-      const cy = 175 + row * 195 + hashNoise(i, row + 113) * 90;
-      const cx = wallX - row * 140 + Math.sin(time * 0.11 + i) * 36 + (hashNoise(i, row + 307) - 0.5) * 260;
-      const dark = 0.28 + row * 0.11 + front.dark * 0.16 + hashNoise(i, row + 211) * 0.1;
-      const tone = `rgba(${Math.round(82 - dark * 34)},${Math.round(100 - dark * 32)},${Math.round(118 - dark * 28)},0.93)`;
-      billboard(proj, cx, cy, cz, 205 - row * 16, tone, 0.93);
+      const cy = 300 + row * 330 + hashNoise(i, row + 113) * 110;
+      // Back layer: darker, larger, further west. Front layer: paler veil.
+      for (const layer of [0, 1]) {
+        const cx = wallX - layer * 520 - row * 180
+          + Math.sin(time * 0.08 + i * 1.3 + layer) * 44
+          + (hashNoise(i + layer * 40, row + 307) - 0.5) * 320;
+        const dark = 0.2 + row * 0.09 + front.dark * 0.14 + layer * 0.12
+          + hashNoise(i, row + 211) * 0.06;
+        const alpha = layer === 0 ? 0.5 : 0.72;
+        const tone = `rgba(${Math.round(96 - dark * 36)},${Math.round(114 - dark * 34)},${Math.round(130 - dark * 30)},${alpha})`;
+        billboard(proj, cx, cy + layer * 60, cz + (layer ? 190 : 0),
+          (layer ? 560 : 430) - row * 40, tone, alpha, 0.42);
+      }
     }
-    // Rain veil hanging under the wall.
+    // Rain veil hanging under the wall, wide and faint.
     proj.quad([
-      [wallX + 90, 400, cz - 130], [wallX + 90, 400, cz + 130],
-      [wallX + 300, 0, cz + 170], [wallX + 300, 0, cz - 170],
-    ], 'rgba(130,160,175,0.2)', 0.2);
+      [wallX + 60, 430, cz - 230], [wallX + 60, 430, cz + 230],
+      [wallX + 430, 0, cz + 280], [wallX + 430, 0, cz - 280],
+    ], 'rgba(140,168,182,0.13)', 0.13);
+    // Rain streaks beneath the cloud base, slanted east by the wind.
+    for (let s = 0; s < 7; s++) {
+      const rz = cz - 190 + s * 62 + hashNoise(i, s + 503) * 30;
+      const topX = wallX + 130 + hashNoise(i, s + 509) * 220;
+      const topY = 330 + hashNoise(i, s + 521) * 130;
+      proj.segment([topX, topY, rz], [topX + 150, 0, rz + 26],
+        'rgba(185,210,222,0.4)', 2.2, 0.34);
+    }
   }
   // Lightning: a jagged bolt somewhere along the wall every few seconds.
   const cycle = Math.floor(time / 3.7);

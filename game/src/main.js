@@ -330,13 +330,19 @@ function applyShotPose(name) {
   }
   const poses = {
     cover: {
-      sortie: 7, camera: 'chase', time: 21.4, ringIndex: 0,
-      plane: { x: -830, y: 372, z: -740, yaw: -0.86, pitch: 0.04, roll: -0.12, speed: 52, throttle: 0.82, fuel: 0.71, waterLoad: 0 },
-      message: 'Gate line through the shoulder — hold her steady',
+      // Low down the harbour island's east coast, southbound for the second
+      // crosswind gate: island, town shore and the lit strip fill the lower
+      // frame, water opens to the left, and the monsoon wall stands off on
+      // the right-hand edge instead of swallowing the whole background.
+      sortie: 3, camera: 'chase', time: 21.4, ringIndex: 1,
+      plane: { x: 1045, y: 208, z: 985, yaw: 3.42, pitch: -0.02, roll: -0.14, speed: 48, throttle: 0.68, fuel: 0.66, waterLoad: 0 },
+      message: 'Gate, then the strip — hold her against the west wind',
     },
     cockpit: {
+      // Offset east of the gate line so the ring sits in the right pane,
+      // clear of the centre windscreen pillar, with the strip ahead-left.
       sortie: 3, camera: 'cockpit', time: 8.2, ringIndex: 1,
-      plane: { x: 905, y: 238, z: 1080, yaw: 3.24, pitch: -0.06, roll: 0.12, speed: 38, throttle: 0.44, fuel: 0.58, waterLoad: 0 },
+      plane: { x: 918, y: 232, z: 1055, yaw: 3.1, pitch: -0.05, roll: 0.1, speed: 38, throttle: 0.44, fuel: 0.58, waterLoad: 0 },
       message: 'Crosswind from the west — crab her in',
     },
     scoop: {

@@ -136,11 +136,13 @@ function drawPropeller(proj, plane, ex, ey, ez, spin, throttle) {
 export function drawAircraft(proj, plane, time) {
   const spin = time * (14 + plane.throttle * 46);
   drawHull(proj, plane);
-  // Parasol wing in two halves with dihedral, orange tips.
-  taperedBox(proj, plane, -3.95, 2.62, 1.05, 7.9, 0.42, 2.5, LIVERY.wing, { taper: 0.8, lift: 0.5 });
-  taperedBox(proj, plane, 3.95, 2.62, 1.05, 7.9, 0.42, 2.5, LIVERY.wing, { taper: 0.8, lift: 0.5 });
-  taperedBox(proj, plane, -7.45, 3.02, 1.0, 1.4, 0.44, 2.1, LIVERY.wingTip, { taper: 0.78 });
-  taperedBox(proj, plane, 7.45, 3.02, 1.0, 1.4, 0.44, 2.1, LIVERY.wingTip, { taper: 0.78 });
+  // Parasol wing in two halves with dihedral, orange tips. Broad chord
+  // and a span the hull can carry, so she reads as a sturdy boat, not a
+  // glider plank.
+  taperedBox(proj, plane, -3.5, 2.62, 1.05, 7.0, 0.5, 3.0, LIVERY.wing, { taper: 0.8, lift: 0.5 });
+  taperedBox(proj, plane, 3.5, 2.62, 1.05, 7.0, 0.5, 3.0, LIVERY.wing, { taper: 0.8, lift: 0.5 });
+  taperedBox(proj, plane, -6.65, 3.02, 1.0, 1.35, 0.52, 2.55, LIVERY.wingTip, { taper: 0.78 });
+  taperedBox(proj, plane, 6.65, 3.02, 1.0, 1.35, 0.52, 2.55, LIVERY.wingTip, { taper: 0.78 });
   // Centre-section pylon and cabane struts.
   taperedBox(proj, plane, 0, 2.0, 1.15, 1.5, 1.1, 2.0, LIVERY.hull, { taper: 0.85 });
   for (const side of [-1, 1]) {
@@ -170,8 +172,8 @@ export function drawAircraft(proj, plane, time) {
   taperedBox(proj, plane, 0, -1.15, 2.2, 0.5, 0.55, 0.9, LIVERY.dark, {});
   // Navigation lights: port red, starboard green, tail white, beacon strobe.
   const blink = Math.sin(time * 5.2) > 0.55;
-  face(proj, plane, [[-8.2, 2.95, 1.0], [-8.2, 3.3, 1.0], [-8.2, 3.3, 1.4], [-8.2, 2.95, 1.4]], '#ff3b30');
-  face(proj, plane, [[8.2, 2.95, 1.0], [8.2, 3.3, 1.0], [8.2, 3.3, 1.4], [8.2, 2.95, 1.4]], '#2ee66b');
+  face(proj, plane, [[-7.35, 2.95, 1.0], [-7.35, 3.3, 1.0], [-7.35, 3.3, 1.4], [-7.35, 2.95, 1.4]], '#ff3b30');
+  face(proj, plane, [[7.35, 2.95, 1.0], [7.35, 3.3, 1.0], [7.35, 3.3, 1.4], [7.35, 2.95, 1.4]], '#2ee66b');
   if (blink) {
     face(proj, plane, [[-0.22, 4.55, -5.6], [0.22, 4.55, -5.6], [0.22, 4.85, -5.6], [-0.22, 4.85, -5.6]], '#ffffff');
   }
