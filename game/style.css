@@ -1,0 +1,16 @@
+/* Rime Line shell: one centred stage, the canvas carries the whole game. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0a141f; }
+body { display: grid; place-items: center; font-family: "Segoe UI", system-ui, sans-serif; }
+#stage { position: relative; width: min(100vw, 177.78vh); }
+#sky {
+  display: block; width: 100%; aspect-ratio: 16 / 9; height: auto;
+  background: #9fc6dd; border-radius: 6px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .55);
+  cursor: crosshair; touch-action: none;
+}
+#hint {
+  position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%);
+  color: #a8c4d8; font-size: 12.5px; letter-spacing: .04em; white-space: nowrap;
+}
+@media (max-height: 560px) { #hint { display: none; } }
