@@ -1,10 +1,10 @@
 # Rime Line — wing-icing flight
 
-![make.fun bounty](https://make.fun/badge/best-flight-game-20261220-1200.svg)
-![rank](https://make.fun/badge/best-flight-game-20261220-1200/moraclem/best-flight-game-20261220-1200/rank.svg)
-![reward](https://make.fun/badge/best-flight-game-20261220-1200/moraclem/best-flight-game-20261220-1200/reward.svg)
+[![make.fun bounty](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261220-1200/moraclem/best-flight-game-20261220-1200/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard)
+[![reward](https://make.fun/badge/best-flight-game-20261220-1200/moraclem/best-flight-game-20261220-1200/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 
-Bounty: https://make.fun/c/best-flight-game-20261220-1200
+Bounty: https://make.fun/bounty/best-flight-game-20261220-1200
 
 A flight game about one physical consequence: **wing ice**. Fly inside the cold
 cloud deck and rime ice grows on your leading edges — visible on the wing, and
